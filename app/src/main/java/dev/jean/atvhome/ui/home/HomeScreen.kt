@@ -141,8 +141,9 @@ fun HomeScreen(
     val titleFocus = remember { FocusRequester() }
     // One calculation for the chip under the clock and the dot on the Devocional button
     val reminder = rememberDevotionalReminder()
-    // What each one still owes today: always on Home, so nobody forgets
+    // What each one still owes today, so nobody forgets (it can be switched off in the Central)
     val chores = rememberChoresToday()
+    val choresOnHome by remember { dev.jean.atvhome.chores.ChoresHost.onHome(context) }.collectAsState()
     val memory = remember { FocusMemory() }
 
     // Focus writes the pending choice; the Top Shelf follows once focus rests for 300 ms, like
@@ -440,10 +441,11 @@ fun HomeScreen(
         }
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = Tv.Edge))
-        Column(Modifier.align(Alignment.TopEnd).padding(top = 54.dp, end = Tv.Edge), horizontalAlignment = Alignment.End) {
+        // Under the clock and clear of the buttons row, which ends at 54 dp
+        Column(Modifier.align(Alignment.TopEnd).padding(top = 68.dp, end = Tv.Edge), horizontalAlignment = Alignment.End) {
             DevotionalReminder(reminder)
             // Scrolled down, the panel would sit over the rows: it steps aside with the artwork
-            AnimatedVisibility(!scrolled, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(choresOnHome && !scrolled, enter = fadeIn(), exit = fadeOut()) {
                 ChoresPanel(chores, Modifier.padding(top = if (reminder != null) 6.dp else 0.dp))
             }
         }

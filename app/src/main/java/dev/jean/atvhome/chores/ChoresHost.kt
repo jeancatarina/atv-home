@@ -49,4 +49,20 @@ object ChoresHost {
     }
 
     val lanIp: String? get() = LanServer.localIp()
+
+    private const val PREFS = "chores"
+    private const val ON_HOME = "onHome"
+    private var onHome: MutableStateFlow<Boolean>? = null
+
+    /** Whether Home shows what each one still owes today (on unless switched off in the Central). */
+    @Synchronized
+    fun onHome(context: Context): StateFlow<Boolean> = onHome ?: MutableStateFlow(
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ON_HOME, true),
+    ).also { onHome = it }
+
+    @Synchronized
+    fun setOnHome(context: Context, show: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ON_HOME, show).apply()
+        (onHome(context) as MutableStateFlow).value = show
+    }
 }

@@ -58,6 +58,7 @@ fun QuickPanel(onClose: () -> Unit, toast: (String) -> Unit, onAdShieldOn: () ->
     val first = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
     var shield by remember { mutableStateOf(AdShield.isOn(context)) }
+    val choresOnHome by remember { dev.jean.atvhome.chores.ChoresHost.onHome(context) }.collectAsState()
     var pickingCity by remember { mutableStateOf(false) }
     var cityLabel by remember { mutableStateOf(Weather.currentCity(context)) }
     val home = (context.applicationContext as dev.jean.atvhome.App).home
@@ -116,6 +117,14 @@ fun QuickPanel(onClose: () -> Unit, toast: (String) -> Unit, onAdShieldOn: () ->
                     }
                     item {
                         PillButton("Clima: ${cityLabel ?: "Automático"}", { pickingCity = true }, modifier = Modifier.fillMaxWidth())
+                    }
+                    // Stays open on purpose: the label is the feedback, and Home changes behind the Central
+                    item {
+                        PillButton(
+                            if (choresOnHome) "Tarefas na tela inicial: ligado" else "Tarefas na tela inicial: desligado",
+                            { dev.jean.atvhome.chores.ChoresHost.setOnHome(context, !choresOnHome) },
+                            modifier = Modifier.fillMaxWidth(), selected = choresOnHome,
+                        )
                     }
                     // Stays open on purpose: the label is the feedback
                     item {

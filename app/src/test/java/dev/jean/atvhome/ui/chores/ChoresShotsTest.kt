@@ -103,7 +103,7 @@ class ChoresShotsTest {
                         PillButton("Central", {}, iconVector = Icons.Rounded.Settings)
                     }
                     Text("20:41", style = Tv.Clock, color = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 48.dp))
-                    Column(Modifier.align(Alignment.TopEnd).padding(top = 54.dp, end = 48.dp), horizontalAlignment = Alignment.End) {
+                    Column(Modifier.align(Alignment.TopEnd).padding(top = 68.dp, end = 48.dp), horizontalAlignment = Alignment.End) {
                         DevotionalReminder(Reminder.Missing(listOf("Emmily")))
                         ChoresPanel(rememberChoresToday(), Modifier.padding(top = 6.dp))
                     }
