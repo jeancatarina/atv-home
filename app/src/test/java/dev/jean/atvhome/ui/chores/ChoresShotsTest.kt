@@ -105,7 +105,7 @@ class ChoresShotsTest {
                     Text("20:41", style = Tv.Clock, color = Color.White, modifier = Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 48.dp))
                     Column(Modifier.align(Alignment.TopEnd).padding(top = 54.dp, end = 48.dp), horizontalAlignment = Alignment.End) {
                         DevotionalReminder(Reminder.Missing(listOf("Emmily")))
-                        ChoresPanel(rememberChoresToday(), Modifier.padding(top = 8.dp))
+                        ChoresPanel(rememberChoresToday(), Modifier.padding(top = 6.dp))
                     }
                 }
             }

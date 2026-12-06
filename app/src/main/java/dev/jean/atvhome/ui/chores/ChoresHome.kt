@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -26,13 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.tv.material3.Icon
 import androidx.tv.material3.Text
 import dev.jean.atvhome.chores.Chores
 import dev.jean.atvhome.chores.ChoresHost
@@ -77,43 +71,37 @@ fun rememberChoresToday(): List<Owed> {
 }
 
 /**
- * The panel under the clock on Home: who still owes what today, so nobody forgets. No focus; it says
- * nothing when everything is done.
+ * Under the clock on Home: one quiet pill per person who still owes something today, styled like the
+ * devotional's reminder. The most urgent chore by name (the latest comes first) and how many more,
+ * so nobody forgets without Home turning into a list. No focus; nothing at all when everything is done.
  */
 @Composable
 fun ChoresPanel(owed: List<Owed>, modifier: Modifier = Modifier) {
-    if (owed.all { it.chores.isEmpty() }) return
-    Column(
-        modifier
-            .widthIn(max = 330.dp)
-            .background(Color.Black.copy(alpha = 0.42f), RoundedCornerShape(14.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Checklist, null, Modifier.size(14.dp), tint = Brass)
-            Spacer(Modifier.width(6.dp))
-            Text("TAREFAS DE HOJE", style = Tv.Caption, color = Brass)
-        }
-        // In a bigger house only who still owes something is listed, one line each
-        val big = owed.size > 3
-        owed.filter { !big || it.chores.isNotEmpty() }.forEach { o ->
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.padding(top = 4.dp).size(7.dp).background(o.color, CircleShape))
+    val left = owed.filter { it.chores.isNotEmpty() }
+    if (left.isEmpty()) return
+    Column(modifier, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        left.forEach { o ->
+            val first = o.chores.first()
+            Row(
+                Modifier
+                    .widthIn(max = 340.dp)
+                    .background(Color.Black.copy(alpha = 0.32f), RoundedCornerShape(50))
+                    .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(50))
+                    .padding(start = 11.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(7.dp).background(o.color, CircleShape))
                 Spacer(Modifier.width(8.dp))
+                Text(o.person.name, style = Tv.Meta.copy(fontWeight = FontWeight.SemiBold), color = Color.White, maxLines = 1)
+                Spacer(Modifier.width(7.dp))
                 Text(
-                    buildAnnotatedString {
-                        withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.SemiBold)) { append(o.person.name) }
-                        append("  ")
-                        if (o.chores.isEmpty()) withStyle(SpanStyle(color = Brass)) { append("tudo feito") }
-                        else o.chores.forEachIndexed { i, d ->
-                            if (i > 0) append("  ·  ")
-                            if (d.lateDays(o.today) > 0) withStyle(SpanStyle(color = Late)) { append(d.chore.title) } else append(d.chore.title)
-                        }
-                    },
-                    style = Tv.Meta, color = Tv.Secondary, maxLines = if (big) 1 else 2, overflow = TextOverflow.Ellipsis,
+                    first.chore.title, style = Tv.Meta, color = if (first.lateDays(o.today) > 0) Late else Tv.Secondary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
+                if (o.chores.size > 1) {
+                    Spacer(Modifier.width(7.dp))
+                    Text("+${o.chores.size - 1}", style = Tv.Meta, color = Tv.Tertiary, maxLines = 1)
+                }
             }
         }
     }

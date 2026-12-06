@@ -444,7 +444,7 @@ fun HomeScreen(
             DevotionalReminder(reminder)
             // Scrolled down, the panel would sit over the rows: it steps aside with the artwork
             AnimatedVisibility(!scrolled, enter = fadeIn(), exit = fadeOut()) {
-                ChoresPanel(chores, Modifier.padding(top = if (reminder != null) 8.dp else 0.dp))
+                ChoresPanel(chores, Modifier.padding(top = if (reminder != null) 6.dp else 0.dp))
             }
         }
     }
