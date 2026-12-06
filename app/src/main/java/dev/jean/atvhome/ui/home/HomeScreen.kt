@@ -76,6 +76,9 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.tv.material3.Text
 import dev.jean.atvhome.ui.devotional.DevotionalReminder
 import dev.jean.atvhome.ui.devotional.rememberDevotionalReminder
+import dev.jean.atvhome.ui.chores.ChoresPanel
+import dev.jean.atvhome.ui.chores.rememberChoresToday
+import androidx.compose.material.icons.rounded.Checklist
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.MenuBook
@@ -124,6 +127,7 @@ fun HomeScreen(
     onWatch: () -> Unit,
     onSocial: () -> Unit,
     onDevotional: () -> Unit,
+    onChores: () -> Unit,
     toast: (String) -> Unit,
     home: dev.jean.atvhome.data.SmartHome? = null,
     onCentral: () -> Unit = {},
@@ -137,6 +141,8 @@ fun HomeScreen(
     val titleFocus = remember { FocusRequester() }
     // One calculation for the chip under the clock and the dot on the Devocional button
     val reminder = rememberDevotionalReminder()
+    // What each one still owes today: always on Home, so nobody forgets
+    val chores = rememberChoresToday()
     val memory = remember { FocusMemory() }
 
     // Focus writes the pending choice; the Top Shelf follows once focus rests for 300 ms, like
@@ -303,6 +309,7 @@ fun HomeScreen(
                     onSocial = onSocial,
                     onDevotional = onDevotional,
                     devotionalDot = reminder != null,
+                    onChores = onChores,
                     onCentral = onCentral,
                     sound = sound,
                     onToggleSound = toggleSound,
@@ -433,7 +440,13 @@ fun HomeScreen(
         }
 
         Clock(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = Tv.Edge))
-        DevotionalReminder(reminder, Modifier.align(Alignment.TopEnd).padding(top = 54.dp, end = Tv.Edge))
+        Column(Modifier.align(Alignment.TopEnd).padding(top = 54.dp, end = Tv.Edge), horizontalAlignment = Alignment.End) {
+            DevotionalReminder(reminder)
+            // Scrolled down, the panel would sit over the rows: it steps aside with the artwork
+            AnimatedVisibility(!scrolled, enter = fadeIn(), exit = fadeOut()) {
+                ChoresPanel(chores, Modifier.padding(top = if (reminder != null) 8.dp else 0.dp))
+            }
+        }
     }
     }
 }
@@ -480,6 +493,7 @@ private fun HeroInfo(
     onSocial: () -> Unit,
     onDevotional: () -> Unit,
     devotionalDot: Boolean,
+    onChores: () -> Unit,
     onCentral: () -> Unit,
     sound: Boolean,
     onToggleSound: () -> Unit,
@@ -496,7 +510,7 @@ private fun HeroInfo(
     Column(Modifier.fillMaxWidth().height(330.dp).padding(start = Tv.Edge, top = 20.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             PillButton("Buscar", onSearch, iconVector = Icons.Rounded.Search, onFocus = onButtonsFocus)
-            // O que assistir?, Roleta, Match and Explorar live behind "Assistir" (WatchMenu): five buttons fit with the clock
+            // O que assistir?, Roleta, Match and Explorar live behind "Assistir" (WatchMenu): six buttons fit with the clock
             PillButton("Assistir", onWatch, iconVector = Icons.Rounded.PlayArrow, onFocus = onButtonsFocus)
             PillButton("Social", onSocial, iconVector = Icons.Rounded.Groups, onFocus = onButtonsFocus)
             // A small amber dot while someone still owes today's devotional (from the evening on)
@@ -506,6 +520,7 @@ private fun HeroInfo(
                     Box(Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 2.dp).size(9.dp).background(Color(0xFFC9A96B), CircleShape))
                 }
             }
+            PillButton("Tarefas", onChores, iconVector = Icons.Rounded.Checklist, onFocus = onButtonsFocus)
             // The Central (Sem anúncios, the TV inputs, Wi-Fi) is also on the MENU key, which Sony's
             // remotes do not have. Only the gear until focused: the clock sits at the end of this row
             PillButton("Central", onCentral, iconVector = Icons.Rounded.Settings, onFocus = onButtonsFocus, textWhenFocused = true)

@@ -11,7 +11,7 @@ import android.os.Build
 import android.os.IBinder
 import dev.jean.atvhome.R
 
-/** Keeps the app process, and with it the devotional site, alive while the TV is in standby. */
+/** Keeps the app process, and with it the devotional and chores sites, alive while the TV is in standby. */
 class DevotionalService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -20,14 +20,16 @@ class DevotionalService : Service() {
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, "Devocional", NotificationManager.IMPORTANCE_MIN))
         val note = (if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this))
-            .setSmallIcon(R.drawable.banner).setContentTitle("Devocional").setContentText("O site do devocional está no ar na rede de casa").setOngoing(true).build()
+            .setSmallIcon(R.drawable.banner).setContentTitle("Devocional").setContentText("Os sites do devocional e das tarefas estão no ar na rede de casa").setOngoing(true).build()
         startForeground(ID, note)
         DevotionalHost.start(this)
+        dev.jean.atvhome.chores.ChoresHost.start(this)
         return START_STICKY
     }
 
     override fun onDestroy() {
         DevotionalHost.stop()
+        dev.jean.atvhome.chores.ChoresHost.stop()
         super.onDestroy()
     }
 

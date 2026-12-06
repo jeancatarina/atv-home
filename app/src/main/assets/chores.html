@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f0e0c">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tarefas">
+<title>Tarefas</title>
+<style>
+:root{
+  --bg:#0f0e0c;--ink:#f3eee4;--mute:#a49d90;--faint:#6f695f;--line:#ffffff17;--brass:#c9a96b;--late:#d98b7a;
+  --serif:ui-serif,"New York","Iowan Old Style","Palatino Linotype",Georgia,serif;
+  --sans:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;
+  padding:max(28px,env(safe-area-inset-top)) 22px max(48px,env(safe-area-inset-bottom))}
+body.lock{overflow:hidden}
+main{max-width:460px;margin:0 auto}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:4px}
+.eyebrow{font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--brass)}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+h1{font:500 32px/1.12 var(--serif);letter-spacing:-.01em;margin:8px 0 6px}
+.date{color:var(--mute);font-size:14px;margin:0}
+.link{font-size:13px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--faint);padding:6px 0}
+
+.who{margin-top:26px;border-top:1px solid var(--line)}
+.who button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:18px 2px;border-bottom:1px solid var(--line);font:500 20px var(--serif)}
+.who button:active{opacity:.6}
+.mono{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid currentColor;font:500 17px var(--serif);flex:none}
+
+.sect{margin:30px 0 6px;display:flex;justify-content:space-between;align-items:baseline}
+.sect small{color:var(--faint);font-size:12px;letter-spacing:0;text-transform:none;font-weight:500}
+.list{border-top:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:14px;padding:13px 0;border-bottom:1px solid var(--line)}
+.row .txt{flex:1;min-width:0}
+.row .t{font-size:16px;line-height:1.3}
+.row .s{font-size:13px;color:var(--mute);margin-top:2px}
+.row .s .late{color:var(--late)}
+.row.done .t{color:var(--mute);text-decoration:line-through;text-decoration-color:var(--faint)}
+.chk{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid var(--faint);display:grid;place-items:center;color:transparent;transition:background .2s,border-color .2s}
+.chk svg{width:18px;height:18px}
+.chk:active{transform:scale(.94)}
+.row.late .chk{border-color:var(--late)}
+.row.done .chk{background:var(--brass);border-color:var(--brass);color:#17130b}
+.small{flex:none;font-size:13px;font-weight:600;color:var(--brass);padding:8px 2px}
+.small:active{opacity:.6}
+.empty{color:var(--mute);font-size:14px;padding:14px 0;border-bottom:1px solid var(--line);margin:0}
+.day{font-size:12px;color:var(--faint);letter-spacing:.06em;padding:12px 0 2px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
+
+details{margin-top:34px;border-top:1px solid var(--line)}
+summary{color:var(--mute);font-size:14px;padding:16px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+.edit .row{cursor:pointer}
+.edit .row:active{opacity:.6}
+.edit .name{font:500 18px var(--serif);margin:20px 0 4px}
+.add{display:block;width:100%;margin:18px 0 0;padding:13px;border:1px solid var(--brass);border-radius:30px;color:var(--brass);font-size:14px;font-weight:600}
+.add:active{opacity:.6}
+.addp{display:flex;gap:10px;border-bottom:1px solid var(--faint);margin-top:6px}
+.addp input{flex:1;min-width:0;padding:12px 0;border:0;background:none;color:var(--ink);font-size:16px}
+.addp input::placeholder{color:var(--faint)}
+.addp button{color:var(--brass);font-weight:600;font-size:14px}
+.ppl .small+.small{margin-left:14px}
+.ppl .small.rm{color:var(--mute)}
+.hint2{color:var(--faint);font-size:12px;margin:8px 0 0}
+.seg b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--brass);color:#17130b;font-size:11px;margin-right:6px;vertical-align:1px}
+.arrow{color:var(--faint);font-size:18px}
+
+/* the editor */
+.sheet{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:5}
+.panel{background:#191714;border-top:1px solid #ffffff22;border-radius:18px 18px 0 0;width:100%;max-width:500px;max-height:92vh;overflow:auto;padding:22px 22px max(26px,env(safe-area-inset-bottom))}
+.panel h2{font:500 24px var(--serif);margin:6px 0 14px}
+label.f{display:block;font-size:12px;color:var(--faint);letter-spacing:.06em;margin:18px 0 6px}
+.panel input[type=text],.panel input[type=number],.panel select{width:100%;padding:11px 12px;background:#0f0e0c;border:1px solid #ffffff24;border-radius:10px;color:var(--ink);font-size:16px}
+.panel select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1;padding:10px 0;border:1px solid #ffffff24;border-radius:10px;font-size:15px;color:var(--mute);min-width:38px}
+.seg button[aria-pressed=true]{border-color:var(--brass);color:var(--ink);background:#c9a96b22}
+.inline{display:flex;gap:10px;align-items:center;color:var(--mute);font-size:15px}
+.inline input,.inline select{flex:1}
+.acts{display:flex;gap:10px;margin-top:26px}
+.acts button{flex:1;padding:13px;border-radius:30px;font-size:15px;font-weight:600}
+.save{background:var(--brass);color:#17130b}
+.cancel{border:1px solid #ffffff24;color:var(--mute)}
+.del{display:block;margin:18px auto 0;color:var(--late);font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.err{color:var(--late);text-align:center;font-size:13px;min-height:20px;margin-top:16px}
+.conn{position:fixed;left:0;right:0;bottom:0;background:#2a1f1a;border-top:1px solid #5a3d33;text-align:center;padding:11px;font-size:13px;color:#e8c9bd;transform:translateY(110%);transition:transform .2s;z-index:6}
+.conn.on{transform:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <div class="eyebrow">Tarefas</div>
+      <h1 id="hello"></h1>
+      <p class="date" id="date"></p>
+    </div>
+    <button class="link" id="swap" hidden>Trocar</button>
+  </header>
+
+  <section id="pick" hidden><div class="who" id="who"></div></section>
+
+  <section id="mine" hidden>
+    <div class="eyebrow sect">Hoje <small id="count"></small></div>
+    <div class="list" id="today"></div>
+    <div class="eyebrow sect">Próximos dias</div>
+    <div class="list" id="soon"></div>
+    <div class="eyebrow sect">Quando precisar</div>
+    <div class="list" id="needed"></div>
+    <div id="other"></div>
+  </section>
+
+  <details id="more" class="edit">
+    <summary><span>Editar tarefas e pessoas</span><span class="arrow">›</span></summary>
+    <div id="all"></div>
+    <button class="add" id="new">Nova tarefa</button>
+    <div class="name">Pessoas da casa</div>
+    <div class="list ppl" id="ppl"></div>
+    <form class="addp" id="addp" autocomplete="off"><input id="pname" maxlength="20" placeholder="Adicionar pessoa" aria-label="Nome"><button>Adicionar</button></form>
+  </details>
+  <p class="err" id="err" role="alert"></p>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <form class="panel" id="form" autocomplete="off">
+    <div class="eyebrow" id="ftag">Nova tarefa</div>
+    <h2 id="fhead">Nova tarefa</h2>
+    <label class="f" for="ftitle">TAREFA</label>
+    <input type="text" id="ftitle" maxlength="60" placeholder="Ex.: Limpar o banheiro" required>
+    <label class="f">DE QUEM</label>
+    <div class="seg" id="fwho"></div>
+    <p class="hint2" id="fwhohint">Com mais de uma pessoa, elas revezam na ordem em que você tocar.</p>
+    <label class="f" for="fkind">FREQUÊNCIA</label>
+    <select id="fkind">
+      <option value="daily">Todo dia</option>
+      <option value="every">A cada alguns dias</option>
+      <option value="weekly">Em dias da semana</option>
+      <option value="monthly">Uma vez por mês</option>
+      <option value="needed">Quando precisar</option>
+    </select>
+    <div id="pevery" hidden>
+      <label class="f" for="fevery">A CADA</label>
+      <div class="inline"><input type="number" id="fevery" min="2" max="90" inputmode="numeric"> <span>dias, contando da última vez</span></div>
+    </div>
+    <div id="pweekly" hidden>
+      <label class="f">DIAS</label>
+      <div class="seg" id="fdays"></div>
+    </div>
+    <div id="pmonthly" hidden>
+      <label class="f" for="fwday">NO PRIMEIRO DIA DO MÊS QUE FOR</label>
+      <select id="fwday"></select>
+      <label class="f" for="fmonths">REPETE</label>
+      <select id="fmonths">
+        <option value="1">Todo mês</option>
+        <option value="2">A cada 2 meses</option>
+        <option value="3">A cada 3 meses</option>
+        <option value="4">A cada 4 meses</option>
+        <option value="6">A cada 6 meses</option>
+        <option value="12">Uma vez por ano</option>
+      </select>
+      <div id="pstart">
+        <label class="f" for="fstart" id="fstartlbl">COMEÇANDO EM</label>
+        <select id="fstart"></select>
+      </div>
+    </div>
+    <div class="acts">
+      <button type="button" class="cancel" id="fcancel">Cancelar</button>
+      <button type="submit" class="save">Salvar</button>
+    </div>
+    <button type="button" class="del" id="fdel" hidden>Remover tarefa</button>
+    <p class="err" id="ferr" role="alert"></p>
+  </form>
+</div>
+<div class="conn" id="conn">Sem conexão com a TV. Confira se está no mesmo Wi-Fi.</div>
+<script>
+'use strict';
+var S = null, me = localStorage.getItem('tarefas.eu'), busy = false, editing = null;
+var DAYS = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo'];
+var SHORT = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
+var MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+function $(i){ return document.getElementById(i); }
+function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function noon(s){ return new Date(s + 'T12:00:00'); }
+function daysBetween(a, b){ return Math.round((noon(b) - noon(a)) / 86400000); }
+function person(id){ return S && S.people.filter(function(p){ return p.id === id; })[0]; }
+function colorOf(id){ var p = person(id); return (p && p.color) || 'var(--brass)'; }
+function chore(id){ return S.chores.filter(function(c){ return c.id === id; })[0]; }
+function names(ids){ var n = ids.map(function(i){ var p = person(i); return p ? p.name : '?'; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]; }
+function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+function dayLabel(iso){
+  var n = daysBetween(S.today, iso);
+  if (n === 1) return 'Amanhã';
+  var s = noon(iso).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function api(path, body){
+  var opt = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' };
+  return fetch(path, opt).then(function(r){ if (!r.ok) throw new Error(r.status); return r.json(); });
+}
+function online(ok){ $('conn').classList.toggle('on', !ok); }
+function load(){
+  if (busy) return;
+  api('/state').then(function(s){ S = s; online(true); draw(); }).catch(function(){ online(false); });
+}
+function setMe(id){ me = id; if (id) localStorage.setItem('tarefas.eu', id); else localStorage.removeItem('tarefas.eu'); draw(); window.scrollTo(0, 0); }
+
+// Taps answer at once and are corrected if the TV refuses or cannot be reached
+function send(path, body, optimistic){
+  busy = true; $('err').textContent = '';
+  var before = JSON.stringify(S);
+  if (optimistic) { optimistic(); draw(); }
+  return api(path, body).then(function(s){ S = s; online(true); busy = false; draw(); return s; })
+    .catch(function(e){ busy = false; S = JSON.parse(before); draw(); online(!(e instanceof TypeError)); throw e; });
+}
+function toggle(c){
+  var done = !c.doneToday;
+  if (done && navigator.vibrate) navigator.vibrate(18);
+  send('/done', { id: c.id, done: done, by: me }, function(){ c.doneToday = done; c.doneBy = done ? me : null; if (done) { c.due = false; c.last = S.today; c.lastBy = me; } })
+    .catch(function(){ $('err').textContent = 'Não consegui falar com a TV. Tente de novo.'; });
+}
+
+function sub(c){
+  var s = el('div', 's');
+  var turns = c.who.length > 1 ? '  ·  revezando com ' + names(c.who.filter(function(i){ return i !== me; })) : '';
+  if (c.doneToday) s.textContent = c.doneBy && c.doneBy !== me && person(c.doneBy) ? person(c.doneBy).name + ' fez hoje' : 'Feito hoje';
+  else if (c.due && c.late > 0) { var l = el('span', 'late', c.late === 1 ? 'Atrasada desde ontem' : 'Atrasada há ' + c.late + ' dias'); s.appendChild(l); s.appendChild(document.createTextNode('  ·  ' + c.when + turns)); }
+  else s.textContent = c.when + turns;
+  return s;
+}
+function row(c, action){
+  var r = el('div', 'row' + (c.doneToday ? ' done' : '') + (c.due && c.late > 0 ? ' late' : ''));
+  if (action === 'check') {
+    var b = el('button', 'chk'); b.innerHTML = CHECK; b.setAttribute('aria-pressed', c.doneToday ? 'true' : 'false');
+    b.setAttribute('aria-label', (c.doneToday ? 'Desfazer: ' : 'Feito: ') + c.title);
+    b.onclick = function(){ toggle(c); };
+    r.appendChild(b);
+  }
+  var t = el('div', 'txt'); t.appendChild(el('div', 't', c.title)); t.appendChild(sub(c)); r.appendChild(t);
+  return r;
+}
+function lastLine(c){
+  if (!c.last) return 'Ainda não registrada';
+  var n = daysBetween(c.last, S.today);
+  var by = c.who.length > 1 && person(c.lastBy) ? ' (' + person(c.lastBy).name + ')' : '';
+  return (n === 0 ? 'Feito hoje' : n === 1 ? 'Última vez ontem' : 'Última vez há ' + n + ' dias') + by;
+}
+
+function draw(){
+  if (!S) return;
+  var ds = noon(S.today).toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('date').textContent = ds.charAt(0).toUpperCase() + ds.slice(1);
+  var m = person(me);
+  if (!m && me) { me = null; localStorage.removeItem('tarefas.eu'); }
+  $('hello').textContent = m ? m.name : S.people.length ? 'Quem é você?' : 'Bem-vindos';
+  if (!S.people.length) $('more').open = true;
+  $('pick').hidden = !!m; $('mine').hidden = !m; $('swap').hidden = !m;
+  var who = $('who'); who.textContent = '';
+  S.people.forEach(function(p){
+    var b = el('button'); var mo = el('span', 'mono', p.name.charAt(0)); mo.style.color = colorOf(p.id); b.appendChild(mo);
+    b.appendChild(document.createTextNode(p.name)); b.onclick = function(){ setMe(p.id); }; who.appendChild(b);
+  });
+
+  if (m) {
+    // Today: what is owed by me, whose turn it is (the latest first), then what I did today
+    var owed = S.chores.filter(function(c){ return c.due && c.turn === m.id; }).sort(function(a, b){ return b.late - a.late; });
+    var doneToday = S.chores.filter(function(c){ return c.doneToday && c.doneBy === m.id && c.cadence !== 'needed'; });
+    var box = $('today'); box.textContent = '';
+    owed.concat(doneToday).forEach(function(c){ box.appendChild(row(c, 'check')); });
+    if (!owed.length) box.insertBefore(el('p', 'empty', doneToday.length ? 'Tudo feito por hoje.' : 'Nada para hoje.'), box.firstChild);
+    $('count').textContent = owed.length ? (owed.length === 1 ? 'falta 1' : 'faltam ' + owed.length) : '';
+
+    // The next seven days, by day; "Já fiz" shows when doing it today counts for that date
+    var soon = $('soon'); soon.textContent = '';
+    // Each chore once, on its next date for me; the every-day ones are left out, they are always there
+    var seenIds = {};
+    var ahead = (S.soon || []).filter(function(e){
+      var c = chore(e.id);
+      if (e.person !== m.id || !c || (c.cadence === 'every' && c.every === 1) || seenIds[e.id]) return false;
+      return (seenIds[e.id] = true);
+    });
+    var lastDay = null;
+    ahead.forEach(function(e){
+      var c = chore(e.id);
+      if (e.date !== lastDay) { lastDay = e.date; soon.appendChild(el('div', 'day', dayLabel(e.date))); }
+      // A date ahead is never done yet, whatever happened today
+      var r = row(Object.assign({}, c, { doneToday: false, due: false }));
+      if (c.early && c.next === e.date && !c.doneToday) { var b = el('button', 'small', 'Já fiz'); b.onclick = function(){ toggle(c); }; r.appendChild(b); }
+      soon.appendChild(r);
+    });
+    if (!ahead.length) soon.appendChild(el('p', 'empty', 'Nada marcado nos próximos 7 dias.'));
+
+    var nd = $('needed'); nd.textContent = '';
+    var needed = S.chores.filter(function(c){ return c.cadence === 'needed' && c.who.indexOf(m.id) >= 0; });
+    needed.forEach(function(c){
+      var r = el('div', 'row' + (c.doneToday ? ' done' : ''));
+      var t = el('div', 'txt'); t.appendChild(el('div', 't', c.title)); t.appendChild(el('div', 's', lastLine(c))); r.appendChild(t);
+      var b = el('button', 'small', c.doneToday ? 'Desfazer' : 'Fiz hoje'); b.onclick = function(){ toggle(c); }; r.appendChild(b);
+      nd.appendChild(r);
+    });
+    if (!needed.length) nd.appendChild(el('p', 'empty', 'Nenhuma tarefa sem data.'));
+
+    // What the other one still owes today, to remember together
+    var ot = $('other'); ot.textContent = '';
+    S.people.filter(function(p){ return p.id !== m.id; }).forEach(function(p){
+      var left = S.chores.filter(function(c){ return c.due && c.turn === p.id; });
+      var h = el('div', 'eyebrow sect', 'Falta para ' + p.name);
+      h.appendChild(el('small', null, left.length ? plural(left.length, 'tarefa', 'tarefas') : ''));
+      ot.appendChild(h);
+      var l = el('div', 'list');
+      left.forEach(function(c){ l.appendChild(row(c)); });
+      if (!left.length) l.appendChild(el('p', 'empty', p.name + ' fez tudo por hoje.'));
+      ot.appendChild(l);
+    });
+  }
+
+  // Every chore to edit: each person's own, then the ones shared in turns
+  var all = $('all'); all.textContent = '';
+  function group(title, color, list, line){
+    if (!list.length) return;
+    var n = el('div', 'name');
+    if (color) { var d = el('span', 'dot'); d.style.background = color; n.appendChild(d); }
+    n.appendChild(document.createTextNode(title)); all.appendChild(n);
+    var l = el('div', 'list');
+    list.forEach(function(c){
+      var r = el('div', 'row'); r.setAttribute('role', 'button'); r.tabIndex = 0;
+      var t = el('div', 'txt'); t.appendChild(el('div', 't', c.title)); t.appendChild(el('div', 's', line(c))); r.appendChild(t);
+      r.appendChild(el('span', 'arrow', '›'));
+      r.onclick = function(){ openEditor(c); };
+      r.onkeydown = function(e){ if (e.key === 'Enter') openEditor(c); };
+      l.appendChild(r);
+    });
+    all.appendChild(l);
+  }
+  S.people.forEach(function(p){
+    group(p.name, colorOf(p.id), S.chores.filter(function(c){ return c.who.length === 1 && c.who[0] === p.id; }), function(c){ return c.when; });
+  });
+  group('Revezando', null, S.chores.filter(function(c){ return c.who.length > 1; }), function(c){ return c.when + '  ·  ' + c.who.map(function(i){ var p = person(i); return p ? p.name : '?'; }).join(' → '); });
+
+  var ppl = $('ppl'); ppl.textContent = '';
+  S.people.forEach(function(p){
+    var r = el('div', 'row');
+    var d = el('span', 'dot'); d.style.background = colorOf(p.id); r.appendChild(d);
+    var t = el('div', 'txt'); t.appendChild(el('div', 't', p.name)); r.appendChild(t);
+    var rn = el('button', 'small', 'Renomear');
+    rn.onclick = function(){
+      var n = prompt('Novo nome para ' + p.name, p.name); if (!n || !n.trim() || n.trim() === p.name) return;
+      send('/people', { id: p.id, name: n.trim() }).catch(function(){ $('err').textContent = 'Esse nome já existe na casa.'; });
+    };
+    var rm = el('button', 'small rm', 'Remover');
+    rm.onclick = function(){
+      if (!confirm('Tirar ' + p.name + ' da casa? Sai também dos revezamentos.')) return;
+      send('/people', { remove: p.id }).then(function(){ if (me === p.id) setMe(null); })
+        .catch(function(){ $('err').textContent = p.name + ' ainda tem tarefas só suas. Passe para outra pessoa ou remova antes.'; });
+    };
+    r.appendChild(rn); r.appendChild(rm); ppl.appendChild(r);
+  });
+  $('addp').hidden = S.people.length >= 8;
+}
+
+/* The editor: one sheet for a new chore and for changing one */
+var form = { who: [], days: [] };
+function kindOf(c){ return c.cadence === 'every' ? (c.every === 1 ? 'daily' : 'every') : c.cadence; }
+function monthIso(d){ return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+function cycle(){ return +$('fmonths').value * Math.max(1, form.who.length); }
+function fillStart(step, current){
+  // The months the chore can start in: this one and the next ones, one cycle; a saved start shows as the month it lands on in that cycle
+  var sel = $('fstart'); sel.textContent = '';
+  var base = noon(S.today); base.setDate(1);
+  var wanted = null;
+  if (current) {
+    var p = current.split('-'), cy = +p[0], cm = +p[1] - 1;
+    var diff = (base.getFullYear() - cy) * 12 + (base.getMonth() - cm);
+    var k = ((diff % step) + step) % step;
+    var w = new Date(base); w.setMonth(w.getMonth() + (k === 0 ? 0 : step - k)); wanted = monthIso(w);
+  }
+  for (var i = 0; i < step; i++) {
+    var d = new Date(base); d.setMonth(d.getMonth() + i);
+    var o = el('option', null, MONTHS[d.getMonth()] + (d.getFullYear() !== base.getFullYear() ? ' de ' + d.getFullYear() : '') + (i === 0 ? ' (este mês)' : ''));
+    o.value = monthIso(d); sel.appendChild(o);
+  }
+  if (wanted) sel.value = wanted;
+  $('pstart').hidden = step === 1;
+  $('fstartlbl').textContent = form.who.length > 1 && person(form.who[0]) ? 'COMEÇANDO EM, NA VEZ DE ' + person(form.who[0]).name.toUpperCase() : 'COMEÇANDO EM';
+}
+function showKind(){
+  var k = $('fkind').value;
+  $('pevery').hidden = k !== 'every'; $('pweekly').hidden = k !== 'weekly'; $('pmonthly').hidden = k !== 'monthly';
+}
+function drawSeg(){
+  var w = $('fwho'); w.textContent = '';
+  S.people.forEach(function(p){
+    var at = form.who.indexOf(p.id);
+    var b = el('button'); b.type = 'button'; b.setAttribute('aria-pressed', at >= 0 ? 'true' : 'false');
+    if (at >= 0 && form.who.length > 1) b.appendChild(el('b', null, String(at + 1)));
+    b.appendChild(document.createTextNode(p.name));
+    b.onclick = function(){
+      if (at >= 0) form.who.splice(at, 1); else form.who.push(p.id);
+      drawSeg();
+      if ($('fkind').value === 'monthly') fillStart(cycle(), $('fstart').value);
+    };
+    w.appendChild(b);
+  });
+  var d = $('fdays'); d.textContent = '';
+  SHORT.forEach(function(s, i){
+    var n = i + 1, b = el('button', null, s); b.type = 'button'; b.setAttribute('aria-label', DAYS[i]);
+    b.setAttribute('aria-pressed', form.days.indexOf(n) >= 0 ? 'true' : 'false');
+    b.onclick = function(){ var at = form.days.indexOf(n); if (at >= 0) form.days.splice(at, 1); else form.days.push(n); drawSeg(); };
+    d.appendChild(b);
+  });
+}
+function openEditor(c){
+  editing = c || null;
+  $('ferr').textContent = '';
+  $('ftag').textContent = c ? 'Editar tarefa' : 'Tarefas';
+  $('fhead').textContent = c ? c.title : 'Nova tarefa';
+  $('ftitle').value = c ? c.title : '';
+  form.who = c ? c.who.slice() : [me || (S.people[0] && S.people[0].id)].filter(Boolean);
+  form.days = c && c.cadence === 'weekly' ? c.days.slice() : [noon(S.today).getDay() === 0 ? 7 : noon(S.today).getDay()];
+  $('fkind').value = c ? kindOf(c) : 'weekly';
+  $('fevery').value = c && c.cadence === 'every' && c.every > 1 ? c.every : 3;
+  var ws = $('fwday'); ws.textContent = '';
+  DAYS.forEach(function(d, i){ var o = el('option', null, d); o.value = i + 1; ws.appendChild(o); });
+  ws.value = c && c.cadence === 'monthly' ? c.days[0] : 6;
+  var step = c && c.cadence === 'monthly' ? c.every : 1;
+  $('fmonths').value = String(step);
+  $('fdel').hidden = !c;
+  drawSeg(); showKind();
+  fillStart(cycle(), c && c.cadence === 'monthly' ? c.start : null);
+  $('sheet').hidden = false; document.body.classList.add('lock');
+  if (!c) setTimeout(function(){ $('ftitle').focus(); }, 50);
+}
+function closeEditor(){ $('sheet').hidden = true; document.body.classList.remove('lock'); editing = null; }
+$('fkind').onchange = showKind;
+$('fmonths').onchange = function(){ fillStart(cycle(), null); };
+$('fcancel').onclick = closeEditor;
+$('sheet').onclick = function(e){ if (e.target === $('sheet')) closeEditor(); };
+$('new').onclick = function(){ openEditor(null); };
+$('form').onsubmit = function(e){
+  e.preventDefault();
+  var k = $('fkind').value, title = $('ftitle').value.trim();
+  if (!title) { $('ferr').textContent = 'Escreva o nome da tarefa.'; return; }
+  if (!form.who.length) { $('ferr').textContent = 'Escolha de quem é a tarefa.'; return; }
+  var body = { who: form.who.slice(), title: title };
+  if (editing) body.id = editing.id;
+  if (k === 'daily') { body.cadence = 'every'; body.every = 1; }
+  else if (k === 'every') {
+    var n = parseInt($('fevery').value, 10);
+    if (!(n >= 2 && n <= 90)) { $('ferr').textContent = 'Escolha de 2 a 90 dias.'; return; }
+    body.cadence = 'every'; body.every = n;
+  } else if (k === 'weekly') {
+    if (!form.days.length) { $('ferr').textContent = 'Escolha pelo menos um dia.'; return; }
+    body.cadence = 'weekly'; body.days = form.days.slice().sort();
+  } else if (k === 'monthly') {
+    body.cadence = 'monthly'; body.days = [+$('fwday').value]; body.every = +$('fmonths').value; body.start = $('fstart').value || monthIso(noon(S.today));
+    // A start that lands on the same cycle as before keeps the saved one, so the history stays
+    var span = body.every * Math.max(1, body.who.length);
+    if (editing && editing.cadence === 'monthly' && editing.every === body.every && editing.who.length === body.who.length && editing.start) {
+      var p = editing.start.split('-'), q = body.start.split('-');
+      var diff = (+q[0] - +p[0]) * 12 + (+q[1] - +p[1]);
+      if (diff % span === 0) body.start = editing.start;
+    }
+  } else body.cadence = 'needed';
+  busy = true;
+  api('/chore', body).then(function(s){ S = s; busy = false; closeEditor(); draw(); })
+    .catch(function(){ busy = false; $('ferr').textContent = 'Não consegui salvar. Confira os campos e o Wi-Fi.'; });
+};
+$('fdel').onclick = function(){
+  if (!editing || !confirm('Remover "' + editing.title + '" e o histórico dela?')) return;
+  busy = true;
+  api('/remove', { id: editing.id }).then(function(s){ S = s; busy = false; closeEditor(); draw(); })
+    .catch(function(){ busy = false; $('ferr').textContent = 'Não consegui remover. Tente de novo.'; });
+};
+$('swap').onclick = function(){ setMe(null); };
+$('addp').onsubmit = function(e){
+  e.preventDefault();
+  var n = $('pname').value.trim(); if (!n) return;
+  var first = !S.people.length;
+  send('/people', { name: n }).then(function(s){
+    $('pname').value = '';
+    if (first) { var added = s.people.filter(function(p){ return p.name.toLowerCase() === n.toLowerCase(); })[0]; if (added) setMe(added.id); }
+  }).catch(function(){ $('err').textContent = 'Esse nome já existe ou a casa já tem 8 pessoas.'; });
+};
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) load(); });
+window.addEventListener('online', load);
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>

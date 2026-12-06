@@ -32,3 +32,12 @@ tasks.register<JavaExec>("devDevotional") {
     mainClass.set("dev.jean.atvhome.devotional.DevDevotionalKt")
     workingDir = rootDir
 }
+
+// The chores site on this computer, to try the phone page: ./gradlew :social-core:devChores
+tasks.register<JavaExec>("devChores") {
+    group = "application"
+    description = "Runs the real chores site on 127.0.0.1:8768."
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.jean.atvhome.chores.DevChoresKt")
+    workingDir = rootDir
+}

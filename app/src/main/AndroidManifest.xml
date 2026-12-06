@@ -17,7 +17,7 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <!-- Devocional: the site stays up with the TV in standby (devotional/DevotionalService) -->
+    <!-- Devocional and Tarefas: the sites stay up with the TV in standby (devotional/DevotionalService) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -108,7 +108,7 @@
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Local network site for the couple's daily devotional check-in" />
+                android:value="Local network sites for the couple's daily devotional and household chores check-ins" />
         </service>
         <receiver android:name=".devotional.DevotionalBoot" android:exported="true">
             <intent-filter>

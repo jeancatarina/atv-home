@@ -57,6 +57,7 @@ import dev.jean.atvhome.social.ui.SocialScreen
 import dev.jean.atvhome.ui.home.HomeScreen
 import dev.jean.atvhome.ui.home.WatchMenu
 import dev.jean.atvhome.ui.devotional.DevotionalScreen
+import dev.jean.atvhome.ui.chores.ChoresScreen
 import dev.jean.atvhome.ui.home.HouseScreen
 import dev.jean.atvhome.ui.panel.AdShieldScreen
 import dev.jean.atvhome.ui.panel.QuickPanel
@@ -72,6 +73,7 @@ sealed interface Screen {
     data object Match : Screen
     data object Social : Screen
     data object Devotional : Screen
+    data object Chores : Screen
     data object Watch : Screen
     data object AdSettings : Screen
     data object House : Screen
@@ -137,6 +139,7 @@ class HomeActivity : ComponentActivity() {
                             onWatch = { open(Screen.Watch) },
                             onSocial = { socialUsed = true; open(Screen.Social) },
                             onDevotional = { open(Screen.Devotional) },
+                            onChores = { open(Screen.Chores) },
                             home = home,
                             onHouse = { open(Screen.House) },
                             onCentral = { panelOpen = true },
@@ -155,6 +158,7 @@ class HomeActivity : ComponentActivity() {
                                 Screen.Match -> MatchScreen(vm, onOpen, toast)
                                 Screen.Social -> SocialScreen(social, vm, toast)
                                 Screen.Devotional -> DevotionalScreen()
+                                Screen.Chores -> ChoresScreen()
                                 // The menu steps aside for the screen it opens, so Back goes to Home
                                 Screen.Watch -> WatchMenu(
                                     onWhatToWatch = { replaceTop(Screen.WhatToWatch) },
