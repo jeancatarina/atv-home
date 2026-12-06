@@ -68,6 +68,10 @@ abstract class LanServer(
     private class BadBody : Exception()
 
     private fun readBody(session: IHTTPSession): JsonObject {
+        // JSON is UTF-8 (RFC 8259), but NanoHTTPD reads a body with no charset in its Content-Type as
+        // US-ASCII, and phones send plain "application/json": "louça" arrived as "lou��a"
+        val type = session.headers["content-type"]
+        if (type != null && !type.contains("charset", ignoreCase = true)) session.headers["content-type"] = "$type; charset=utf-8"
         val files = HashMap<String, String>()
         session.parseBody(files)
         val raw = files["postData"].orEmpty()

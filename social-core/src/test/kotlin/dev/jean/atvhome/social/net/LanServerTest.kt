@@ -91,6 +91,15 @@ class LanServerTest {
     }
 
     @Test
+    fun aJsonBodyWithoutACharsetIsReadAsUtf8() {
+        val s = start(Echo())
+        // What a phone's fetch sends: "application/json" with no charset, and the text in UTF-8
+        val body = """{"t":"Lavar a louça e o lençol"}""".toByteArray(Charsets.UTF_8).toRequestBody("application/json".toMediaType())
+        http.newCall(Request.Builder().url(url(s, "/post")).post(body).build()).execute()
+            .use { assertEquals(200, it.code); assertEquals("""{"t":"Lavar a louça e o lençol"}""", it.body!!.string()) }
+    }
+
+    @Test
     fun aRouteCanRaiseItsOwnLimit() {
         val s = start(Echo())
         val body = """{"x":"${"y".repeat(20_000)}"}"""
