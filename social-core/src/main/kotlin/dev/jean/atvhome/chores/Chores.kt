@@ -277,6 +277,27 @@ class Chores(
         }
     }
 
+    /**
+     * The days inside the [GRACE_DAYS] before [today] on which the chore was up and nobody ticked it:
+     * what "I did it yesterday but forgot to mark" can still be filed on. Oldest first.
+     */
+    @Synchronized
+    fun missed(c: Chore, today: LocalDate): List<LocalDate> {
+        val from = today.minusDays(GRACE_DAYS)
+        val to = today.minusDays(1)
+        val h = history(c.id)
+        return when (c.cadence) {
+            Cadence.NEEDED -> emptyList()
+            Cadence.EVERY -> {
+                val owed = nextOwed(c, h, today)
+                generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
+                    .filter { !it.isBefore(owed) && it !in h && (c.every == 1 || it == owed) }.toList()
+            }
+            Cadence.WEEKLY, Cadence.MONTHLY -> windows(c, from, to)
+                .filter { !it.date.isBefore(from) && !it.date.isAfter(to) && !it.doneIn(h) }.map { it.date }
+        }
+    }
+
     /** The calendar from [from] to [to]: what was done on each day and by whom, and what is due, late or was missed, and whose turn. */
     @Synchronized
     fun calendar(from: LocalDate, to: LocalDate, today: LocalDate): List<Entry> {

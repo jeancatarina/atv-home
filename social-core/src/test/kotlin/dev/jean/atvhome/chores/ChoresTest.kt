@@ -34,6 +34,16 @@ class ChoresTest {
         assertEquals(1, b.pending(monday.plusDays(1)).single().lateDays(monday.plusDays(1)))
     }
 
+    @Test fun aForgottenDayCanBeFiledWithinTheGraceDays() {
+        val b = board(chore("a", Cadence.EVERY))
+        b.mark("a", sunday, sunday, true)
+        val wed = sunday.plusDays(3)
+        assertEquals(listOf(sunday.plusDays(1), sunday.plusDays(2)), b.missed(b.chore("a")!!, wed))
+        assertTrue(b.mark("a", sunday.plusDays(2), wed, true, "jean"))
+        assertEquals(listOf(sunday.plusDays(1)), b.missed(b.chore("a")!!, wed))
+        assertFalse(b.mark("a", sunday, wed, true, "jean"))
+    }
+
     @Test fun anEveryNDaysChoreComesBackNDaysAfterTheLastTime() {
         val b = board(chore("lixo", Cadence.EVERY, every = 3))
         b.mark("lixo", sunday, sunday, true)

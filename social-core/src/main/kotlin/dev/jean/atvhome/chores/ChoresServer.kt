@@ -99,6 +99,7 @@ class ChoresServer(
                         if (due != null) { put("late", due.lateDays(now)); put("turn", due.person) }
                         board.next(c, now)?.let { (d, who) -> put("next", d.toString()); if (due == null) put("turn", who) }
                         put("early", board.canDoEarly(c, now))
+                        put("missed", buildJsonArray { board.missed(c, now).forEach { add(JsonPrimitive(it.toString())) } })
                     })
                 }
             })
