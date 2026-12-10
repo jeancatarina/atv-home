@@ -223,6 +223,9 @@ function send(path, body, optimistic){
   return api(path, body).then(function(s){ S = s; online(true); busy = false; draw(); return s; })
     .catch(function(e){ busy = false; S = JSON.parse(before); draw(); online(!(e instanceof TypeError)); throw e; });
 }
+function backfill(c, date){
+  send('/done', { id: c.id, date: date, done: true, by: me }).catch(function(){ $('err').textContent = 'Não consegui marcar esse dia. Tente de novo.'; });
+}
 function toggle(c){
   var done = !c.doneToday;
   if (done && navigator.vibrate) navigator.vibrate(18);
@@ -278,6 +281,20 @@ function draw(){
     var box = $('today'); box.textContent = '';
     owed.concat(doneToday).forEach(function(c){ box.appendChild(row(c, 'check')); });
     if (!owed.length) box.insertBefore(el('p', 'empty', doneToday.length ? 'Tudo feito por hoje.' : 'Nada para hoje.'), box.firstChild);
+    // Forgot to tick it: the last two days a chore of mine was up and not marked
+    var forgot = S.chores.filter(function(c){ return c.who.indexOf(m.id) >= 0 && c.missed && c.missed.length; });
+    if (forgot.length) {
+      box.appendChild(el('div', 'eyebrow sect', 'Esqueceu de marcar?'));
+      forgot.forEach(function(c){
+        var r = el('div', 'row'); var t = el('div', 'txt'); t.appendChild(el('div', 't', c.title)); r.appendChild(t);
+        c.missed.forEach(function(d){
+          var n = Math.round((noon(S.today) - noon(d)) / 86400000);
+          var b = el('button', 'small', n === 1 ? 'Fiz ontem' : n === 2 ? 'Fiz anteontem' : 'Fiz dia ' + d.slice(8) + '/' + d.slice(5, 7));
+          b.onclick = function(){ backfill(c, d); }; r.appendChild(b);
+        });
+        box.appendChild(r);
+      });
+    }
     $('count').textContent = owed.length ? (owed.length === 1 ? 'falta 1' : 'faltam ' + owed.length) : '';
 
     // The next seven days, by day; "Já fiz" shows when doing it today counts for that date
