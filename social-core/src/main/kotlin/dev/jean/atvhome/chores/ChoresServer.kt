@@ -99,7 +99,15 @@ class ChoresServer(
                         if (due != null) { put("late", due.lateDays(now)); put("turn", due.person) }
                         board.next(c, now)?.let { (d, who) -> put("next", d.toString()); if (due == null) put("turn", who) }
                         put("early", board.canDoEarly(c, now))
-                        put("missed", buildJsonArray { board.missed(c, now).forEach { add(JsonPrimitive(it.toString())) } })
+                        val missed = board.missed(c, now)
+                        put("missed", buildJsonArray { missed.forEach { add(JsonPrimitive(it.toString())) } })
+                        // Whose turn each missed day was: a chore shared in turns is only forgotten by the one it was up for
+                        put("missedBy", buildJsonArray { missed.forEach { add(JsonPrimitive(board.turnOn(c, it))) } })
+                        put("log", buildJsonArray {
+                            h.subMap(now.minusDays(Chores.EDIT_DAYS), true, now, true).descendingMap().forEach { (d, who) ->
+                                add(buildJsonObject { put("date", d.toString()); put("by", who) })
+                            }
+                        })
                     })
                 }
             })

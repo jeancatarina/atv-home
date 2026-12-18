@@ -154,14 +154,14 @@ class Chores(
     // ---- check-ins ----
 
     /**
-     * [by] did (or, with [done] false, did not do) a chore on [date]. Only today and the [GRACE_DAYS]
-     * before are allowed. Returns false when refused. Days older than [KEEP_DAYS] are forgotten here,
+     * [by] did (or, with [done] false, did not do) a chore on [date]. Only today and the [EDIT_DAYS]
+     * before are allowed (the last [GRACE_DAYS] are offered as \"forgot to tick\", older ones are edited by hand). Returns false when refused. Days older than [KEEP_DAYS] are forgotten here,
      * except each chore's last one, so the file stays the same size year after year.
      */
     @Synchronized
     fun mark(id: String, date: LocalDate, today: LocalDate, done: Boolean, by: String? = null): Boolean {
         val c = chore(id) ?: return false
-        if (date.isAfter(today) || date.isBefore(today.minusDays(GRACE_DAYS))) return false
+        if (date.isAfter(today) || date.isBefore(today.minusDays(EDIT_DAYS))) return false
         val doer = by ?: turnFor(c, date, history(id))
         if (done && person(doer) == null) return false
         val days = data.done[id].orEmpty()
@@ -335,6 +335,9 @@ class Chores(
 
     // ---- turns and windows ----
 
+    /** Whose turn the chore was on [date]. */
+    @Synchronized fun turnOn(c: Chore, date: LocalDate): String = turnFor(c, date, history(c.id))
+
     /** "Every N days": the person after whoever did it last, or the first one. */
     private fun turnAfterLast(c: Chore, h: TreeMap<LocalDate, String>): String {
         val last = h.lastEntry()?.value
@@ -385,6 +388,8 @@ class Chores(
 
     companion object {
         const val GRACE_DAYS = 2L
+        /** How far back a check-in can be fixed by hand. */
+        const val EDIT_DAYS = 60L
         /** Two years of check-ins are kept; older ones go, except each chore's last time. */
         const val KEEP_DAYS = 730L
         const val TITLE_MAX = 60

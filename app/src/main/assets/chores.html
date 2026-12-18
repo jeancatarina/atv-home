@@ -176,6 +176,11 @@ label.f{display:block;font-size:12px;color:var(--faint);letter-spacing:.06em;mar
       <button type="button" class="cancel" id="fcancel">Cancelar</button>
       <button type="submit" class="save">Salvar</button>
     </div>
+    <div id="fhist" hidden>
+      <label class="f">Corrigir dias antigos</label>
+      <div class="acts"><input type="date" id="fhdate"><button type="button" class="save" id="fhadd">Marcar feito por mim</button></div>
+      <div id="fhlist"></div>
+    </div>
     <button type="button" class="del" id="fdel" hidden>Remover tarefa</button>
     <p class="err" id="ferr" role="alert"></p>
   </form>
@@ -282,12 +287,13 @@ function draw(){
     owed.concat(doneToday).forEach(function(c){ box.appendChild(row(c, 'check')); });
     if (!owed.length) box.insertBefore(el('p', 'empty', doneToday.length ? 'Tudo feito por hoje.' : 'Nada para hoje.'), box.firstChild);
     // Forgot to tick it: the last two days a chore of mine was up and not marked
-    var forgot = S.chores.filter(function(c){ return c.who.indexOf(m.id) >= 0 && c.missed && c.missed.length; });
+    var forgot = S.chores.map(function(c){ return { c: c, days: (c.missed || []).filter(function(d, i){ return c.missedBy ? c.missedBy[i] === m.id : c.who.indexOf(m.id) >= 0; }) }; }).filter(function(f){ return f.days.length; });
     if (forgot.length) {
       box.appendChild(el('div', 'eyebrow sect', 'Esqueceu de marcar?'));
-      forgot.forEach(function(c){
+      forgot.forEach(function(f){
+        var c = f.c;
         var r = el('div', 'row'); var t = el('div', 'txt'); t.appendChild(el('div', 't', c.title)); r.appendChild(t);
-        c.missed.forEach(function(d){
+        f.days.forEach(function(d){
           var n = Math.round((noon(S.today) - noon(d)) / 86400000);
           var b = el('button', 'small', n === 1 ? 'Fiz ontem' : n === 2 ? 'Fiz anteontem' : 'Fiz dia ' + d.slice(8) + '/' + d.slice(5, 7));
           b.onclick = function(){ backfill(c, d); }; r.appendChild(b);
@@ -452,11 +458,31 @@ function openEditor(c){
   var step = c && c.cadence === 'monthly' ? c.every : 1;
   $('fmonths').value = String(step);
   $('fdel').hidden = !c;
+  drawHist();
   drawSeg(); showKind();
   fillStart(cycle(), c && c.cadence === 'monthly' ? c.start : null);
   $('sheet').hidden = false; document.body.classList.add('lock');
   if (!c) setTimeout(function(){ $('ftitle').focus(); }, 50);
 }
+function drawHist(){
+  var c = editing; $('fhist').hidden = !c; if (!c) return;
+  var d = noon(S.today); var min = new Date(d.getTime() - 60 * 86400000);
+  function iso(x){ return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+  $('fhdate').min = iso(min); $('fhdate').max = S.today; if (!$('fhdate').value) $('fhdate').value = S.today;
+  var l = $('fhlist'); l.textContent = '';
+  (c.log || []).forEach(function(e){
+    var r = el('div', 'row'); var t = el('div', 'txt');
+    var p = person(e.by); t.appendChild(el('div', 't', e.date.slice(8) + '/' + e.date.slice(5, 7) + (p ? '  ·  ' + p.name : '')));
+    r.appendChild(t);
+    var b = el('button', 'small', 'Desfazer'); b.type = 'button';
+    b.onclick = function(){ fixDay(e.date, false, e.by); }; r.appendChild(b); l.appendChild(r);
+  });
+}
+function fixDay(date, done, by){
+  send('/done', { id: editing.id, date: date, done: done, by: by || me }).then(function(){ editing = chore(editing.id) || editing; drawHist(); })
+    .catch(function(){ $('ferr').textContent = 'Não consegui corrigir esse dia. Tente de novo.'; });
+}
+$('fhadd').onclick = function(){ var v = $('fhdate').value; if (v && me) fixDay(v, true, me); };
 function closeEditor(){ $('sheet').hidden = true; document.body.classList.remove('lock'); editing = null; }
 $('fkind').onchange = showKind;
 $('fmonths').onchange = function(){ fillStart(cycle(), null); };

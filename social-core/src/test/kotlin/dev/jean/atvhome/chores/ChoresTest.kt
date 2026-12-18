@@ -41,7 +41,10 @@ class ChoresTest {
         assertEquals(listOf(sunday.plusDays(1), sunday.plusDays(2)), b.missed(b.chore("a")!!, wed))
         assertTrue(b.mark("a", sunday.plusDays(2), wed, true, "jean"))
         assertEquals(listOf(sunday.plusDays(1)), b.missed(b.chore("a")!!, wed))
-        assertFalse(b.mark("a", sunday, wed, true, "jean"))
+        // Older mistakes can still be fixed by hand, up to EDIT_DAYS back
+        assertTrue(b.mark("a", sunday.plusDays(1), wed, true, "jean"))
+        assertTrue(b.mark("a", sunday.plusDays(1), wed, false))
+        assertFalse(b.mark("a", wed.minusDays(Chores.EDIT_DAYS + 1), wed, true, "jean"))
     }
 
     @Test fun anEveryNDaysChoreComesBackNDaysAfterTheLastTime() {
