@@ -62,6 +62,8 @@ class ChoresShotsTest {
         rule.onRoot().captureRoboImage("build/shots/tarefas-proxima.png")
         rule.onNodeWithText("Mês").performSemanticsAction(SemanticsActions.OnClick)
         rule.onRoot().captureRoboImage("build/shots/tarefas-mes.png")
+        rule.onNodeWithText("Cofrinho").performSemanticsAction(SemanticsActions.OnClick)
+        rule.onRoot().captureRoboImage("build/shots/tarefas-cofrinho.png")
     }
 
     @Test fun bigHouse() {

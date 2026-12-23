@@ -66,6 +66,8 @@ data class ChoresData(
     val chores: List<Chore> = emptyList(),
     /** chore id -> ISO date (yyyy-MM-dd) -> the person who did it. */
     val done: Map<String, Map<String, String>> = emptyMap(),
+    /** Settled past months, oldest first, so later chore edits or pruning never rewrite past winnings. */
+    val ledger: List<MonthLedger> = emptyList(),
 ) {
     companion object { const val VERSION = 1 }
 }
@@ -170,8 +172,75 @@ class Chores(
         val cutoff = today.minusDays(KEEP_DAYS).toString()
         val newest = next.keys.maxOrNull()
         next = next.filterKeys { it >= cutoff || it == newest }
-        if (next != days) change(data.copy(done = data.done + (id to next)))
+        if (next != days) {
+            change(data.copy(done = data.done + (id to next)))
+            refreshSettledFor(date, today)
+        }
         return true
+    }
+
+    /**
+     * Settles every finished month before [today]'s month that is not yet in [ChoresData.ledger].
+     * Safe to call repeatedly: already-settled months are never overwritten here.
+     */
+    @Synchronized
+    fun settle(today: LocalDate) {
+        val currentMonth = YearMonth.from(today)
+        val first = PiggyBank.earliestActiveMonth(this) ?: return
+        if (!first.isBefore(currentMonth)) return
+        val existing = data.ledger.map { it.month }.toSet()
+        val added = ArrayList<MonthLedger>()
+        var m = first
+        while (m.isBefore(currentMonth)) {
+            val key = m.toString()
+            if (key !in existing) added += PiggyBank.settleMonth(this, m, today)
+            m = m.plusMonths(1)
+        }
+        if (added.isNotEmpty()) {
+            val merged = (data.ledger + added).sortedBy { it.month }
+            change(data.copy(ledger = merged))
+        }
+    }
+
+    /** Settles any past months and returns the current month's piggy bank and global accumulated ranking. */
+    @Synchronized
+    fun piggyBank(today: LocalDate): BankSummary {
+        settle(today)
+        val ym = YearMonth.from(today)
+        val current = PiggyBank.evaluateMonth(this, ym, today)
+        val dayValue = Math.round(PiggyBank.MONTHLY_CAP_CENTS.toDouble() / ym.lengthOfMonth()).toInt()
+        return BankSummary(
+            month = ym,
+            capCents = PiggyBank.MONTHLY_CAP_CENTS,
+            dayValueCents = dayValue,
+            current = current,
+            ranking = PiggyBank.ranking(data.people, data.ledger),
+            ledger = data.ledger,
+        )
+    }
+
+    /** If a grace-day or cross-month late check-in lands on a recently settled month, refresh that month's ledger entry. */
+    private fun refreshSettledFor(date: LocalDate, today: LocalDate) {
+        if (data.ledger.isEmpty()) return
+        val targets = buildSet {
+            val dateMonth = YearMonth.from(date)
+            val todayMonth = YearMonth.from(today)
+            if (dateMonth.isBefore(todayMonth)) add(dateMonth)
+            if (today.dayOfMonth <= 7) add(todayMonth.minusMonths(1))
+        }
+        if (targets.isEmpty()) return
+        var changed = false
+        val updated = data.ledger.map { entry ->
+            val ym = runCatching { YearMonth.parse(entry.month) }.getOrNull()
+            if (ym != null && ym in targets) {
+                val fresh = PiggyBank.settleMonth(this, ym, today)
+                if (fresh != entry) changed = true
+                fresh
+            } else {
+                entry
+            }
+        }
+        if (changed) change(data.copy(ledger = updated))
     }
 
     // ---- editing ----
@@ -289,9 +358,14 @@ class Chores(
         return when (c.cadence) {
             Cadence.NEEDED -> emptyList()
             Cadence.EVERY -> {
-                val owed = nextOwed(c, h, today)
-                generateSequence(from) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
-                    .filter { !it.isBefore(owed) && it !in h && (c.every == 1 || it == owed) }.toList()
+                if (c.every == 1) {
+                    val start = since(c)?.let { maxOf(from, it) } ?: from
+                    generateSequence(start) { it.plusDays(1) }.takeWhile { !it.isAfter(to) }
+                        .filter { it !in h }.toList()
+                } else {
+                    val owed = nextOwed(c, h, today)
+                    if (!owed.isBefore(from) && !owed.isAfter(to) && owed !in h) listOf(owed) else emptyList()
+                }
             }
             Cadence.WEEKLY, Cadence.MONTHLY -> windows(c, from, to)
                 .filter { !it.date.isBefore(from) && !it.date.isAfter(to) && !it.doneIn(h) }.map { it.date }
@@ -346,7 +420,7 @@ class Chores(
     }
 
     /** Whose turn a chore is on [date] (the person a check-in without a name is credited to). */
-    private fun turnFor(c: Chore, date: LocalDate, h: TreeMap<LocalDate, String>): String = when (c.cadence) {
+    internal fun turnFor(c: Chore, date: LocalDate, h: TreeMap<LocalDate, String>): String = when (c.cadence) {
         Cadence.WEEKLY, Cadence.MONTHLY -> windows(c, date, date).firstOrNull { date in it }?.turn ?: c.who.first()
         Cadence.EVERY -> turnAfterLast(c, TreeMap(h.headMap(date)))
         Cadence.NEEDED -> c.who.first()
@@ -356,18 +430,18 @@ class Chores(
     private fun nextOwed(c: Chore, h: TreeMap<LocalDate, String>, today: LocalDate): LocalDate =
         h.lastEntry()?.key?.plusDays(c.every.toLong()) ?: since(c) ?: today
 
-    private fun since(c: Chore): LocalDate? = c.since?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    internal fun since(c: Chore): LocalDate? = c.since?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
 
     private fun lookAhead(c: Chore) = if (c.cadence == Cadence.MONTHLY) 31L * (c.every + 1) else 14L
 
     /** A dated chore's date, the window it owns, and whose turn it is. */
-    private class Window(val date: LocalDate, val start: LocalDate, val end: LocalDate, val turn: String) {
+    internal class Window(val date: LocalDate, val start: LocalDate, val end: LocalDate, val turn: String) {
         operator fun contains(d: LocalDate) = !d.isBefore(start) && !d.isAfter(end)
         fun doneIn(h: TreeMap<LocalDate, String>) = h.subMap(start, true, end, true).isNotEmpty()
     }
 
     /** The windows around [from]..[to]. Dates before the chore began are left out. */
-    private fun windows(c: Chore, from: LocalDate, to: LocalDate): List<Window> {
+    internal fun windows(c: Chore, from: LocalDate, to: LocalDate): List<Window> {
         val margin = lookAhead(c)
         val dates = Schedule.dates(c, from.minusDays(margin), to.plusDays(margin))
         val begin = since(c)

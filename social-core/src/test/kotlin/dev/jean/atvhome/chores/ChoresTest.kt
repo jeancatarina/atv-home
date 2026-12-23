@@ -210,10 +210,12 @@ class ChoresTest {
         assertEquals(Chores.MAX_PEOPLE, b.snapshot().people.size)
     }
 
-    @Test fun onlyTodayAndTheTwoDaysBeforeCanBeMarked() {
+    @Test fun onlyTodayAndEditDaysBeforeCanBeMarked() {
         val b = board(chore("a", Cadence.NEEDED))
         assertFalse(b.mark("a", sunday.plusDays(1), sunday, true))
-        assertFalse(b.mark("a", sunday.minusDays(3), sunday, true))
+        assertFalse(b.mark("a", sunday.minusDays(Chores.EDIT_DAYS + 1), sunday, true))
+        assertTrue(b.mark("a", sunday.minusDays(Chores.EDIT_DAYS), sunday, true))
+        assertTrue(b.mark("a", sunday.minusDays(Chores.EDIT_DAYS), sunday, false))
         assertTrue(b.mark("a", sunday.minusDays(2), sunday, true))
         assertTrue(b.mark("a", sunday.minusDays(2), sunday, false))
         assertNull(b.last("a"))

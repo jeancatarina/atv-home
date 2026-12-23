@@ -67,6 +67,7 @@ class ChoresServer(
 
     fun stateJson(): JsonObject {
         val now = today()
+        val bank = board.piggyBank(now)
         val snap = board.snapshot()
         val pending = board.pending(now)
         return buildJsonObject {
@@ -115,6 +116,37 @@ class ChoresServer(
             put("soon", buildJsonArray {
                 board.calendar(now.plusDays(1), now.plusDays(7), now).filter { it.status == Status.TODO }.forEach { e ->
                     add(buildJsonObject { put("date", e.date.toString()); put("id", e.chore.id); put("person", e.person) })
+                }
+            })
+            put("bank", buildJsonObject {
+                put("month", bank.month.toString())
+                put("cap", bank.capCents)
+                put("dayValue", bank.dayValueCents)
+                put("current", buildJsonArray {
+                    bank.current.forEach { b ->
+                        add(buildJsonObject {
+                            put("id", b.person.id)
+                            put("cents", b.cents)
+                            put("daysDone", b.daysDone)
+                            put("daysTotal", b.daysTotal)
+                        })
+                    }
+                })
+                put("ranking", buildJsonArray {
+                    bank.ranking.forEach { r ->
+                        add(buildJsonObject {
+                            put("id", r.person.id)
+                            put("cents", r.totalCents)
+                            put("wins", r.wins)
+                        })
+                    }
+                })
+                bank.ledger.lastOrNull()?.let { last ->
+                    put("lastMonth", buildJsonObject {
+                        put("month", last.month)
+                        put("earned", buildJsonObject { last.earned.forEach { (k, v) -> put(k, v) } })
+                        put("payout", buildJsonObject { last.payout.forEach { (k, v) -> put(k, v) } })
+                    })
                 }
             })
         }

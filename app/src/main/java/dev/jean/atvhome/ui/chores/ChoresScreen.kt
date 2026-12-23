@@ -49,6 +49,7 @@ import dev.jean.atvhome.chores.Cadence
 import dev.jean.atvhome.chores.ChoresHost
 import dev.jean.atvhome.chores.ChoresServer
 import dev.jean.atvhome.chores.Entry
+import dev.jean.atvhome.chores.PiggyBank
 import dev.jean.atvhome.chores.Status
 import dev.jean.atvhome.ui.components.Chip
 import dev.jean.atvhome.ui.components.QrCode
@@ -75,7 +76,7 @@ private val Label = TextStyle(fontWeight = FontWeight.Medium, fontSize = 10.sp, 
 private val EntryText = TextStyle(fontWeight = FontWeight.Medium, fontSize = 10.sp, lineHeight = 12.sp)
 private val PtBr = Locale("pt", "BR")
 
-private enum class View { WEEK, NEXT, MONTH }
+private enum class View { WEEK, NEXT, MONTH, BANK }
 
 /** The house's chores on the TV: a calendar split by person, what is still owed today, and the phone's address. */
 @Composable
@@ -87,22 +88,51 @@ fun ChoresScreen() {
     LaunchedEffect(Unit) { while (true) { delay(60_000); today = LocalDate.now() } }
     var view by remember { mutableStateOf(View.WEEK) }
     val owed = remember(version, today) { owedToday(board, today) }
+    val bank = remember(version, today) { board.piggyBank(today) }
+    val bankByPerson = remember(bank) { bank.current.associateBy { it.person.id } }
     val people = remember(version) { board.snapshot().people }
     val palette = remember(people) { colors(people) }
 
-    // Someone checks in on a phone while the board is open: say it, so the other sees it from the sofa
+    // Someone checks in on a phone while the board is open: launch the full-screen piggy bank coin explosion!
     var seen by remember { mutableStateOf<Set<String>?>(null) }
+    var prevCents by remember { mutableStateOf<Map<String, Int>?>(null) }
     var banner by remember { mutableStateOf<String?>(null) }
+    var celebration by remember { mutableStateOf<PiggyCelebration?>(null) }
+    var celebrationSeq by remember { mutableStateOf(0) }
     LaunchedEffect(version, today) {
         val doneNow = board.snapshot().chores.filter { today in board.daysOf(it.id) }
+        val nowBank = board.piggyBank(today)
+        val nowCents = nowBank.current.associate { it.person.id to it.cents }
         val before = seen
+        val beforeCents = prevCents
         seen = doneNow.map { it.id }.toSet()
+        prevCents = nowCents
         val fresh = if (before == null) emptyList() else doneNow.filter { it.id !in before }
         if (fresh.isNotEmpty()) {
             val c = fresh.last()
-            val by = board.history(c.id)[today]?.let { board.person(it)?.name }
-            banner = (if (by != null) "$by fez: " else "Feito: ") + c.title + if (fresh.size > 1) " e mais ${fresh.size - 1}" else ""
-            delay(8_000); banner = null
+            val byId = board.history(c.id)[today]
+            val byName = byId?.let { board.person(it)?.name }
+            val gained = if (byId != null && beforeCents != null) ((nowCents[byId] ?: 0) - (beforeCents[byId] ?: 0)).coerceAtLeast(0) else 0
+            val total = byId?.let { nowCents[it] } ?: 0
+            val dayDone = byId != null && board.pending(today, byId).isEmpty()
+            banner = (if (byName != null) "$byName fez: " else "Feito: ") + c.title +
+                (if (fresh.size > 1) " e mais ${fresh.size - 1}" else "") +
+                (if (gained > 0) "  ·  +${PiggyBank.formatReais(gained)}" else "")
+            if (byId != null && byName != null && gained > 0) {
+                celebrationSeq++
+                celebration = PiggyCelebration(
+                    id = celebrationSeq,
+                    personName = byName,
+                    choreTitle = c.title,
+                    color = palette.of(byId),
+                    gainedCents = gained,
+                    totalCents = total,
+                    capCents = nowBank.capCents,
+                    dayComplete = dayDone,
+                )
+            }
+            delay(3_100); celebration = null
+            delay(4_900); banner = null
         }
     }
 
@@ -111,7 +141,8 @@ fun ChoresScreen() {
     val url = ChoresHost.url ?: ChoresHost.lanIp?.let { "http://$it:${ChoresServer.PORT}/" }
     val qr = remember(url) { url?.let(QrCode::bitmap) }
 
-    Column(Modifier.fillMaxSize().background(LocalAccent.current.screen()).padding(horizontal = Tv.Edge, vertical = 28.dp)) {
+    Box(Modifier.fillMaxSize().background(LocalAccent.current.screen())) {
+        Column(Modifier.fillMaxSize().padding(horizontal = Tv.Edge, vertical = 28.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {
                 Text("TAREFAS", style = Eyebrow, color = Brass)
@@ -129,6 +160,7 @@ fun ChoresScreen() {
                     Chip("Esta semana", view == View.WEEK, { view = View.WEEK }, Modifier.focusRequester(first))
                     Chip("Próxima", view == View.NEXT, { view = View.NEXT })
                     Chip("Mês", view == View.MONTH, { view = View.MONTH })
+                    Chip("Cofrinho", view == View.BANK, { view = View.BANK })
                 }
             }
             Column(Modifier.padding(start = 24.dp).width(300.dp)) {
@@ -139,15 +171,21 @@ fun ChoresScreen() {
                 owed.forEach { o ->
                     val what = if (o.chores.isEmpty()) "Tudo feito" else o.chores.joinToString("  ·  ") { it.chore.title }
                     val tone = if (o.chores.isEmpty()) Brass else Mute
+                    val cents = bankByPerson[o.person.id]?.cents ?: 0
                     Row(Modifier.padding(bottom = if (compact) 4.dp else 7.dp), verticalAlignment = if (compact) Alignment.CenterVertically else Alignment.Top) {
                         Box(Modifier.padding(top = if (compact) 0.dp else 4.dp).size(7.dp).background(o.color, CircleShape))
                         Spacer(Modifier.width(8.dp))
                         if (compact) {
                             Text(o.person.name, style = Tv.Caption.copy(fontWeight = FontWeight.SemiBold), color = Ink, maxLines = 1)
+                            Spacer(Modifier.width(6.dp))
+                            Text(PiggyBank.formatReais(cents), style = Tv.Caption.copy(fontWeight = FontWeight.Medium), color = Brass, maxLines = 1)
                             Spacer(Modifier.width(8.dp))
                             Text(what, style = Tv.Caption, color = tone, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        } else Column {
-                            Text(o.person.name, style = Tv.Meta.copy(fontWeight = FontWeight.SemiBold), color = Ink)
+                        } else Column(Modifier.weight(1f)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(o.person.name, style = Tv.Meta.copy(fontWeight = FontWeight.SemiBold), color = Ink, modifier = Modifier.weight(1f))
+                                Text(PiggyBank.formatReais(cents), style = Tv.Caption.copy(fontWeight = FontWeight.SemiBold), color = Brass)
+                            }
                             Text(what, style = Tv.Caption, color = tone, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
@@ -177,7 +215,10 @@ fun ChoresScreen() {
                 val entries = remember(version, today) { board.calendar(from, to, today) }
                 Month(month, from, to, today, entries, palette)
             }
+            View.BANK -> BankView(bank, people.associate { it.id to it.name }, palette)
         }
+        }
+        celebration?.let { PiggyExplosionOverlay(it) }
     }
 }
 

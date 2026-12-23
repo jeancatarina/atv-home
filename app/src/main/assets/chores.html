@@ -55,6 +55,55 @@ h1{font:500 32px/1.12 var(--serif);letter-spacing:-.01em;margin:8px 0 6px}
 .day{font-size:12px;color:var(--faint);letter-spacing:.06em;padding:12px 0 2px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:1px}
 
+.bank{margin:20px 0 6px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:#ffffff07;position:relative;overflow:hidden}
+.bank-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.bank-head small{color:var(--faint);font-size:12px}
+.bank-item{display:flex;align-items:center;gap:12px;margin-bottom:12px;position:relative}
+.bank-item:last-of-type{margin-bottom:0}
+.pig-wrap{position:relative;width:68px;height:58px;flex:none}
+.pig-svg{width:68px;height:58px;overflow:visible;transform-origin:50% 65%}
+.pig-crown{animation:crown-bob 1.5s ease-in-out infinite alternate;transform-origin:34px 12px}
+.pig-wrap.pop .pig-svg{animation:piggy-pop .95s cubic-bezier(.22,1.5,.36,1)}
+.pig-wrap.pop::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:2.5px solid #ffe57f;animation:piggy-ring .95s ease-out forwards;pointer-events:none}
+.fx-canvas{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:20}
+.fx-toast{position:fixed;left:50%;top:max(20px,env(safe-area-inset-top));transform:translateX(-50%) translateY(-130%) scale(.9);background:linear-gradient(135deg,#251d0e,#17130b);border:1.5px solid #ffe57f;border-radius:999px;padding:10px 18px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 32px #000b,0 0 24px #f5b94244;z-index:21;pointer-events:none;transition:transform .45s cubic-bezier(.22,1.4,.36,1),opacity .35s;opacity:0}
+.fx-toast.on{transform:translateX(-50%) translateY(0) scale(1);opacity:1}
+.fx-toast b{font:700 18px var(--serif);color:#ffe57f}
+.fx-toast span{font-size:13px;color:var(--ink)}
+@keyframes crown-bob{0%{transform:translateY(0) rotate(-3deg)}100%{transform:translateY(-3.5px) rotate(3deg)}}
+.pig-wave{animation:piggy-wave 2.4s linear infinite}
+.pig-coins{position:absolute;inset:-24px -10px 10px -10px;pointer-events:none;overflow:visible}
+.pcoin{position:absolute;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3b0,#f5b942 60%,#b87714);border:1px solid #b87714;left:50%;top:0;animation:coin-drop .78s cubic-bezier(.45,0,.9,.6) forwards}
+.pspark{position:absolute;width:6px;height:6px;background:#ffe082;border-radius:50%;left:50%;top:50%;box-shadow:0 0 8px #ffe082;animation:spark-fly .85s ease-out forwards}
+.bank-body{flex:1;min-width:0}
+.bank-top{display:flex;align-items:baseline;gap:6px;margin-bottom:6px;position:relative}
+.bank-name{font-size:15px;font-weight:500}
+.bank-tag{font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#ffe082;background:#f5b94226;padding:2px 6px;border-radius:4px}
+.bank-val{margin-left:auto;font:500 19px var(--serif);display:inline-block;transform-origin:right center}
+.bank-val.lead{color:#ffe082}
+.bank-val.bump{animation:val-bump .7s cubic-bezier(.22,1.5,.36,1)}
+.bank-delta{position:absolute;right:0;top:-14px;font-size:12px;font-weight:700;color:#ffe082;text-shadow:0 1px 8px #f5b94299;animation:delta-float 1.2s ease-out forwards;pointer-events:none}
+.bank-bar{height:7px;border-radius:4px;background:#ffffff14;overflow:hidden;position:relative}
+.bank-bar i{display:block;height:100%;border-radius:4px;transition:width .85s cubic-bezier(.22,1.3,.36,1);position:relative;overflow:hidden}
+.bank-bar i::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,#ffffff88,transparent);transform:translateX(-100%);animation:bar-shine 2.2s linear infinite}
+.bank-note{color:var(--faint);font-size:12px;margin:10px 0 0}
+.bank-rank{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.bank-rank .eyebrow{margin-bottom:6px}
+.rank-row{display:flex;align-items:baseline;gap:8px;padding:4px 0;font-size:14px}
+.rank-pos{font:500 13px var(--serif);color:var(--faint);width:20px}
+.rank-pos.top{color:#ffe082}
+.rank-val{margin-left:auto;font:500 15px var(--serif);color:#ffe082}
+.rank-val.zero{color:var(--mute)}
+.rank-sub{color:var(--faint);font-size:12px;margin:6px 0 0}
+@keyframes piggy-pop{0%{transform:scale(1,1)}22%{transform:scale(1.26,.78)}45%{transform:scale(.88,1.22)}68%{transform:scale(1.12,.92)}85%{transform:scale(.97,1.04)}100%{transform:scale(1,1)}}
+@keyframes piggy-ring{0%{transform:scale(.6);opacity:.9}100%{transform:scale(1.55);opacity:0}}
+@keyframes piggy-wave{0%{transform:translateX(0)}100%{transform:translateX(-28px)}}
+@keyframes coin-drop{0%{transform:translate(var(--dx,0px),-8px) scaleX(1);opacity:0}15%{opacity:1}50%{transform:translate(calc(var(--dx,0px)*.4),14px) scaleX(.25);opacity:1}85%{transform:translate(0px,30px) scaleX(.9);opacity:1}100%{transform:translate(0px,36px) scale(.4);opacity:0}}
+@keyframes spark-fly{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--sx,0px),var(--sy,0px)) scale(0);opacity:0}}
+@keyframes val-bump{0%{transform:scale(1)}35%{transform:scale(1.28)}70%{transform:scale(.96)}100%{transform:scale(1)}}
+@keyframes delta-float{0%{transform:translateY(4px) scale(.9);opacity:0}20%{opacity:1}100%{transform:translateY(-22px) scale(1.08);opacity:0}}
+@keyframes bar-shine{0%{transform:translateX(-120%)}100%{transform:translateX(220%)}}
+
 details{margin-top:34px;border-top:1px solid var(--line)}
 summary{color:var(--mute);font-size:14px;padding:16px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
 summary::-webkit-details-marker{display:none}
@@ -110,6 +159,7 @@ label.f{display:block;font-size:12px;color:var(--faint);letter-spacing:.06em;mar
   <section id="pick" hidden><div class="who" id="who"></div></section>
 
   <section id="mine" hidden>
+    <div id="bank"></div>
     <div class="eyebrow sect">Hoje <small id="count"></small></div>
     <div class="list" id="today"></div>
     <div class="eyebrow sect">Próximos dias</div>
@@ -186,6 +236,8 @@ label.f{display:block;font-size:12px;color:var(--faint);letter-spacing:.06em;mar
   </form>
 </div>
 <div class="conn" id="conn">Sem conexão com a TV. Confira se está no mesmo Wi-Fi.</div>
+<canvas class="fx-canvas" id="fx"></canvas>
+<div class="fx-toast" id="fxtoast" aria-live="polite"><b id="fxval"></b><span id="fxmsg"></span></div>
 <script>
 'use strict';
 var S = null, me = localStorage.getItem('tarefas.eu'), busy = false, editing = null;
@@ -202,6 +254,199 @@ function colorOf(id){ var p = person(id); return (p && p.color) || 'var(--brass)
 function chore(id){ return S.chores.filter(function(c){ return c.id === id; })[0]; }
 function names(ids){ var n = ids.map(function(i){ var p = person(i); return p ? p.name : '?'; }); return n.length < 2 ? n.join('') : n.slice(0, -1).join(', ') + ' e ' + n[n.length - 1]; }
 function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
+function reais(cents){
+  var a = Math.abs(cents || 0), r = Math.floor(a / 100), c = a % 100;
+  return (cents < 0 ? '-R$ ' : 'R$ ') + r + ',' + (c < 10 ? '0' : '') + c;
+}
+var prevBank = {}, fxTimer = null;
+function launchCoinShower(gained, dayDone, accent){
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (navigator.vibrate) navigator.vibrate(dayDone ? [25, 35, 35, 35, 70] : [18, 30, 35]);
+  var toast = $('fxtoast');
+  $('fxval').textContent = '+' + reais(gained);
+  $('fxmsg').textContent = dayDone ? 'Dia 100% completo!' : 'no cofrinho!';
+  toast.classList.add('on');
+  clearTimeout(fxTimer);
+  fxTimer = setTimeout(function(){ toast.classList.remove('on'); }, 2400);
+
+  var cv = $('fx'), ctx = cv.getContext && cv.getContext('2d');
+  if (!ctx) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var W = window.innerWidth, H = window.innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var parts = [], count = dayDone ? 65 : 42;
+  for (var i = 0; i < count; i++) {
+    var ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.45;
+    var spd = 520 + Math.random() * 520;
+    parts.push({
+      x: W * (0.25 + Math.random() * 0.5), y: H * 0.72,
+      vx: Math.cos(ang) * spd * 0.72, vy: Math.sin(ang) * spd,
+      r: 7 + Math.random() * 6, rot: Math.random() * 6.28, vrot: (Math.random() - 0.5) * 14,
+      coin: i % 3 !== 0, color: i % 2 ? (accent || '#ffe57f') : '#f5b942', life: 0, max: 1.45 + Math.random() * 0.65
+    });
+  }
+  var last = performance.now();
+  function frame(now){
+    var dt = Math.min(0.04, (now - last) / 1000); last = now;
+    ctx.clearRect(0, 0, W, H);
+    var alive = 0;
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i]; p.life += dt;
+      if (p.life >= p.max) continue;
+      alive++;
+      p.vy += 1280 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt;
+      var a = Math.max(0, 1 - Math.pow(p.life / p.max, 2));
+      ctx.save(); ctx.globalAlpha = a; ctx.translate(p.x, p.y);
+      if (p.coin) {
+        var sx = Math.max(0.22, Math.abs(Math.cos(p.rot)));
+        ctx.scale(sx, 1);
+        var g = ctx.createRadialGradient(-p.r * .3, -p.r * .3, 1, 0, 0, p.r);
+        g.addColorStop(0, '#fff7cc'); g.addColorStop(0.55, '#f5b942'); g.addColorStop(1, '#b8740e');
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#9c5f08'; ctx.lineWidth = 1.4; ctx.stroke();
+      } else {
+        ctx.rotate(p.rot); ctx.fillStyle = p.color;
+        ctx.fillRect(-5, -2.5, 10, 5);
+      }
+      ctx.restore();
+    }
+    if (alive > 0) requestAnimationFrame(frame);
+    else ctx.clearRect(0, 0, W, H);
+  }
+  requestAnimationFrame(frame);
+}
+function piggySvg(id, color, pct, crown){
+  var clipId = 'pc_' + id.replace(/[^a-z0-9]/gi, '');
+  var y = 48 - (pct * 0.34);
+  return '<svg class="pig-svg" viewBox="0 0 68 58" aria-hidden="true">' +
+    '<defs><clipPath id="' + clipId + '"><ellipse cx="32" cy="33" rx="22" ry="16"/></clipPath>' +
+    '<linearGradient id="g_' + clipId + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffe57f"/><stop offset="55%" stop-color="#f5b942"/><stop offset="100%" stop-color="#c27b12"/></linearGradient></defs>' +
+    (crown ? '<path class="pig-crown" d="M23 15 L21 7 L28 11 L33 5 L38 11 L45 7 L43 15 Z" fill="#ffe57f" stroke="#b8740e" stroke-width="1"/>' : '') +
+    '<path d="M10 31 C2 25, 3 38, 9 34" fill="none" stroke="' + color + '" stroke-width="2.2" stroke-linecap="round"/>' +
+    '<rect x="19" y="44" width="6" height="8" rx="2.5" fill="' + color + '" opacity=".8"/>' +
+    '<rect x="37" y="44" width="6" height="8" rx="2.5" fill="' + color + '" opacity=".8"/>' +
+    '<path d="M40 20 L46 11 L50 23 Z" fill="' + color + '"/>' +
+    '<ellipse cx="32" cy="33" rx="22" ry="16" fill="#1b1814"/>' +
+    '<g clip-path="url(#' + clipId + ')">' +
+    (pct > 0 ? '<path class="pig-wave" d="M0 ' + y.toFixed(1) + ' Q7 ' + (y - 3.5).toFixed(1) + ' 14 ' + y.toFixed(1) + ' T28 ' + y.toFixed(1) + ' T42 ' + y.toFixed(1) + ' T56 ' + y.toFixed(1) + ' T70 ' + y.toFixed(1) + ' T84 ' + y.toFixed(1) + ' T98 ' + y.toFixed(1) + ' L98 58 L0 58 Z" fill="url(#g_' + clipId + ')"/>' : '') +
+    '<ellipse cx="24" cy="25" rx="8" ry="3.5" fill="#ffffff26"/>' +
+    '</g>' +
+    '<ellipse cx="32" cy="33" rx="22" ry="16" fill="none" stroke="' + color + '" stroke-width="2.2"/>' +
+    '<rect x="51" y="27" width="9" height="11" rx="4.5" fill="' + color + '"/>' +
+    '<circle cx="54.2" cy="32" r="1.2" fill="#17130b"/><circle cx="57.2" cy="32" r="1.2" fill="#17130b"/>' +
+    '<circle cx="44" cy="28" r="2" fill="#f3eee4"/>' +
+    '<line x1="25" y1="18.5" x2="36" y2="18.5" stroke="#0c0a08" stroke-width="2.8" stroke-linecap="round"/>' +
+    '</svg>';
+}
+function spawnCoins(wrap){
+  var box = el('div', 'pig-coins');
+  for (var i = 0; i < 7; i++) {
+    var c = el('span', 'pcoin');
+    var dx = (i % 2 ? 1 : -1) * (6 + (i * 5) % 16);
+    c.style.setProperty('--dx', dx + 'px');
+    c.style.animationDelay = (i * 0.065) + 's';
+    box.appendChild(c);
+  }
+  for (var j = 0; j < 8; j++) {
+    var sp = el('span', 'pspark');
+    var ang = (j / 8) * Math.PI * 2;
+    sp.style.setProperty('--sx', Math.round(Math.cos(ang) * 34) + 'px');
+    sp.style.setProperty('--sy', Math.round(Math.sin(ang) * 28) + 'px');
+    sp.style.animationDelay = '0.18s';
+    box.appendChild(sp);
+  }
+  wrap.appendChild(box);
+  setTimeout(function(){ if (box.parentNode) box.parentNode.removeChild(box); }, 1300);
+}
+function rollMoney(node, from, to){
+  var start = performance.now(), dur = 750;
+  function step(now){
+    var t = Math.min(1, (now - start) / dur);
+    var ease = 1 - Math.pow(1 - t, 3);
+    node.textContent = reais(Math.round(from + (to - from) * ease));
+    if (t < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+function drawBank(){
+  var wrap = $('bank'); wrap.textContent = '';
+  var bk = S && S.bank;
+  if (!bk || !bk.current || !bk.current.length) return;
+  var card = el('div', 'bank');
+  var ym = bk.month.split('-'), mName = MONTHS[(+ym[1] || 1) - 1] || bk.month;
+  var head = el('div', 'bank-head');
+  head.appendChild(el('div', 'eyebrow', 'Cofrinho de ' + mName));
+  head.appendChild(el('small', null, 'Meta ' + reais(bk.cap)));
+  card.appendChild(head);
+
+  var sorted = bk.current.slice().sort(function(a, b){ return b.cents - a.cents; });
+  var top = sorted[0] ? sorted[0].cents : 0;
+  var leaders = top > 0 ? sorted.filter(function(x){ return x.cents === top; }).length : 0;
+  sorted.forEach(function(b){
+    var p = person(b.id); if (!p) return;
+    var isLead = top > 0 && b.cents === top;
+    var prev = prevBank[b.id];
+    var gained = typeof prev === 'number' && b.cents > prev ? b.cents - prev : 0;
+    var celebrate = b.cents > 0 && (typeof prev !== 'number' || gained > 0);
+    prevBank[b.id] = b.cents;
+
+    var pct = Math.max(0, Math.min(100, (b.cents / (bk.cap || 10000)) * 100));
+    var item = el('div', 'bank-item');
+    var pw = el('div', 'pig-wrap' + (celebrate ? ' pop' : ''));
+    pw.innerHTML = piggySvg(b.id, colorOf(b.id), pct, isLead);
+    if (celebrate) spawnCoins(pw);
+    if (gained > 0 && b.id === me) {
+      var myPending = S.chores.filter(function(c){ return c.due && c.turn === me; }).length;
+      launchCoinShower(gained, myPending === 0, colorOf(b.id));
+    }
+    item.appendChild(pw);
+
+    var body = el('div', 'bank-body');
+    var row = el('div', 'bank-top');
+    row.appendChild(el('span', 'bank-name', p.name));
+    if (isLead) row.appendChild(el('span', 'bank-tag', leaders > 1 ? 'Empate' : 'Liderando'));
+    var val = el('span', 'bank-val' + (isLead ? ' lead' : '') + (celebrate ? ' bump' : ''), reais(celebrate && typeof prev === 'number' ? prev : b.cents));
+    if (celebrate) rollMoney(val, typeof prev === 'number' ? prev : 0, b.cents);
+    row.appendChild(val);
+    if (gained > 0) row.appendChild(el('span', 'bank-delta', '+' + reais(gained)));
+    body.appendChild(row);
+
+    var bar = el('div', 'bank-bar'), fill = el('i');
+    fill.style.background = 'linear-gradient(90deg,' + colorOf(b.id) + ',#f5b942,#ffe082)';
+    fill.style.width = (celebrate && typeof prev === 'number' ? Math.max(0, Math.min(100, (prev / (bk.cap || 10000)) * 100)) : (celebrate ? 0 : pct)) + '%';
+    if (celebrate) requestAnimationFrame(function(){ requestAnimationFrame(function(){ fill.style.width = pct + '%'; }); });
+    bar.appendChild(fill); body.appendChild(bar);
+    item.appendChild(body);
+    card.appendChild(item);
+  });
+  card.appendChild(el('p', 'bank-note', 'Dia completo: ' + reais(bk.dayValue) + '  ·  Atraso reduz  ·  Maior valor leva'));
+
+  if (bk.ranking && bk.ranking.length) {
+    var rk = el('div', 'bank-rank');
+    rk.appendChild(el('div', 'eyebrow', 'Ranking acumulado'));
+    bk.ranking.forEach(function(r, idx){
+      var p = person(r.id); if (!p) return;
+      var rr = el('div', 'rank-row');
+      rr.appendChild(el('span', 'rank-pos' + (idx === 0 && r.cents > 0 ? ' top' : ''), (idx + 1) + 'º'));
+      var d = el('span', 'dot'); d.style.background = colorOf(r.id); rr.appendChild(d);
+      rr.appendChild(el('span', null, p.name + (r.wins > 0 ? ' (' + plural(r.wins, 'mês', 'meses') + ')' : '')));
+      rr.appendChild(el('span', 'rank-val' + (r.cents > 0 ? '' : ' zero'), reais(r.cents)));
+      rk.appendChild(rr);
+    });
+    if (bk.lastMonth && bk.lastMonth.payout) {
+      var ws = Object.keys(bk.lastMonth.payout).filter(function(k){ return bk.lastMonth.payout[k] > 0; });
+      var lm = bk.lastMonth.month.split('-'), lmName = MONTHS[(+lm[1] || 1) - 1] || bk.lastMonth.month;
+      var msg = !ws.length ? 'Sem prêmio' : ws.length === 1
+        ? ((person(ws[0]) ? person(ws[0]).name : ws[0]) + ' ganhou ' + reais(bk.lastMonth.payout[ws[0]]))
+        : ('Empate · ' + reais(bk.lastMonth.payout[ws[0]]) + ' cada');
+      rk.appendChild(el('p', 'rank-sub', 'Último mês (' + lmName + '): ' + msg));
+    } else {
+      rk.appendChild(el('p', 'rank-sub', 'Fecha no fim do mês · empate dá R$ 50,00 pra cada.'));
+    }
+    card.appendChild(rk);
+  }
+  wrap.appendChild(card);
+}
 function dayLabel(iso){
   var n = daysBetween(S.today, iso);
   if (n === 1) return 'Amanhã';
@@ -280,6 +525,7 @@ function draw(){
   });
 
   if (m) {
+    drawBank();
     // Today: what is owed by me, whose turn it is (the latest first), then what I did today
     var owed = S.chores.filter(function(c){ return c.due && c.turn === m.id; }).sort(function(a, b){ return b.late - a.late; });
     var doneToday = S.chores.filter(function(c){ return c.doneToday && c.doneBy === m.id && c.cadence !== 'needed'; });

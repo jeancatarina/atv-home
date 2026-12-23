@@ -12,7 +12,7 @@ import kotlin.math.sin
  * AudioTrack that releases itself. Phones never make sound: a beep would give a secret role away.
  */
 object Sfx {
-    enum class Effect { JOIN, START, WIN, STRIKE, OBJECTION, LEVELUP, BADGE, RECORD, REVEAL, STAMP, TICK }
+    enum class Effect { JOIN, START, WIN, STRIKE, OBJECTION, LEVELUP, BADGE, RECORD, REVEAL, STAMP, TICK, COIN, JACKPOT }
 
     private const val RATE = 22_050
     private val cache = HashMap<Effect, ShortArray>()
@@ -30,6 +30,10 @@ object Sfx {
         Effect.REVEAL -> listOf(440.0 to 90, 659.0 to 160)
         Effect.STAMP -> listOf(130.0 to 110)
         Effect.TICK -> listOf(1200.0 to 30)
+        // Classic bright metallic "ka-ching!" coin drop
+        Effect.COIN -> listOf(987.77 to 75, 1318.51 to 210)
+        // Full-day completion: rapid ascending golden arpeggio
+        Effect.JACKPOT -> listOf(783.99 to 65, 987.77 to 65, 1174.66 to 65, 1318.51 to 75, 1567.98 to 260)
     }
 
     private fun synth(e: Effect): ShortArray = cache.getOrPut(e) {
@@ -38,7 +42,11 @@ object Sfx {
             val n = RATE * ms / 1000
             for (i in 0 until n) {
                 val env = minOf(1.0, i / (RATE * 0.008), (n - i) / (RATE * 0.03))   // 8 ms attack, 30 ms release: no clicks
-                val wave = if (e == Effect.STRIKE || e == Effect.STAMP) sin(2 * PI * hz * i / RATE) + 0.5 * sin(2 * PI * hz * 1.5 * i / RATE) else sin(2 * PI * hz * i / RATE)
+                val wave = when (e) {
+                    Effect.STRIKE, Effect.STAMP -> sin(2 * PI * hz * i / RATE) + 0.5 * sin(2 * PI * hz * 1.5 * i / RATE)
+                    Effect.COIN, Effect.JACKPOT -> sin(2 * PI * hz * i / RATE) + 0.35 * sin(2 * PI * hz * 2.0 * i / RATE) + 0.15 * sin(2 * PI * hz * 3.0 * i / RATE)
+                    else -> sin(2 * PI * hz * i / RATE)
+                }
                 out += (if (hz == 0.0) 0.0 else wave * env * 0.28 * Short.MAX_VALUE).toInt().toShort()
             }
         }
